@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>استجابة الأخصائيين</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f4,#0f1512);--card:light-dark(#fff,#18211c);--ink:light-dark(#14201a,#e9f0ec);--mut:light-dark(#5b6b62,#9fb0a6);--line:light-dark(#dfe5e1,#2a362f);--g:#3f8f4a;--gt:light-dark(#2f7a3a,#7ccf87);--red:light-dark(#c62828,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Tajawal,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+h1{font-size:clamp(26px,5vw,40px);line-height:1.1;margin:4px 0 6px;font-weight:800}
+.sub{color:var(--mut);margin:0 0 18px}
+.drop{display:flex;flex-wrap:wrap;align-items:center;gap:14px;border:2px dashed var(--g);border-radius:14px;padding:18px;background:var(--card);cursor:pointer}
+.drop.on{background:light-dark(#e9f5eb,#1d2b22)}
+.btn{background:var(--g);color:#fff;border:0;border-radius:10px;padding:12px 20px;font:700 16px Tajawal,sans-serif;min-height:44px;cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--gt);outline-offset:2px}
+#fname{color:var(--mut)}
+#err{color:var(--red);font-weight:700;margin:10px 0 0}
+</style>
+<h1>استجابة الأخصائيين</h1>
+<p class="sub">ارفع ملف إكسل تقرير البلاغات، وتطلع لك المؤشرات على طول. الملف يُقرأ داخل جهازك فقط وما ينرفع لأي مكان.</p>
+<label class="drop" id="drop" for="file">
+  <span class="btn" aria-hidden="true">اختر ملف الإكسل</span>
+  <span id="fname">أو اسحب الملف هنا</span>
+  <input type="file" id="file" accept=".xlsx,.xls" hidden>
+</label>
+<p id="err"></p>
+
+<style>
+.panel{margin-top:22px;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.ph{background:var(--g);color:#fff;padding:14px 20px;font-size:22px;font-weight:800}
+.ph small{display:block;font-size:14px;font-weight:500;opacity:.9}
+.grid{display:grid;gap:12px;padding:16px}
+.g5{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding-top:0}
+.k{border:1px solid var(--line);border-radius:12px;padding:14px 10px;text-align:center}
+.k p{margin:0;color:var(--mut);font-size:15px;line-height:1.35;min-height:2.7em;display:flex;align-items:center;justify-content:center}
+.k b{display:block;font-size:30px;font-weight:800;margin-top:6px}
+.g4 .k b{color:var(--gt)}
+.hide{display:none}
+</style>
+<section id="res" class="panel hide" aria-live="polite">
+  <div class="ph">استجابة الأخصائيين (فرق متقدمة)<small id="range"></small></div>
+  <div class="grid g5">
+    <div class="k"><p>إجمالي بلاغات الطوارئ القطاع الأول</p><b id="total"></b></div>
+    <div class="k"><p>الحالات المباشرة من الفرق المتقدمة</p><b id="direct"></b></div>
+    <div class="k"><p>لم تحتج مرافقة (لم تنقل)</p><b id="nt"></b></div>
+    <div class="k"><p>عدد الأخصائيين</p><b id="spec"></b></div>
+    <div class="k"><p>وصلها الأخصائي خلال 8 دقائق</p><b id="w8"></b></div>
+  </div>
+  <div class="grid g4">
+    <div class="k"><p>نسبة تغطية حالات الطوارئ</p><b id="cov"></b></div>
+    <div class="k"><p>الالتزام بزمن الوصول</p><b id="com"></b></div>
+    <div class="k"><p>عدم المرافقة لغير الحرجة</p><b id="ne"></b></div>
+    <div class="k"><p>إنتاجية الأخصائي</p><b id="prod"></b></div>
+  </div>
+</section>
+
+<style>
+details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+table{border-collapse:collapse;width:100%;margin-top:10px;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:center;white-space:nowrap}
+th{color:var(--mut);font-weight:700}
+td.late{color:var(--red);font-weight:700}
+.rules{color:var(--mut);font-size:14px;margin:8px 0 0;padding-inline-start:18px}
+</style>
+<details id="det" class="hide">
+  <summary>تفاصيل بلاغات الأخصائيين</summary>
+  <div class="scroll"><table><thead><tr><th>رقم البلاغ</th><th>الفرقة</th><th>التصنيف</th><th>حالة النقل</th><th>زمن الوصول</th></tr></thead><tbody id="rows"></tbody></table></div>
+</details>
+<details>
+  <summary>طريقة الحساب</summary>
+  <ul class="rules">
+    <li>تُحسب بلاغات المستويات E و D و B فقط، وتُستبعد A و C.</li>
+    <li>إجمالي بلاغات القطاع الأول: الفرق اللي رمزها يبدأ بـ T-1 ما عدا T-1-4-13، بعد إزالة تكرار رقم البلاغ.</li>
+    <li>الحالات المباشرة: بلاغات الفرق اللي رمزها فيه ALS.</li>
+    <li>لم تنقل: بلاغات الأخصائيين اللي حالة النقل فيها «غير منقول».</li>
+    <li>زمن الوصول: من الرد على الاتصال إلى وصول الفرقة لموقع البلاغ. خلال 8 دقائق تعني من 0:00 إلى 7:59، وتُحسب حتى لو الفرقة «ليست أول فرقة واصلة».</li>
+    <li>النسب: التغطية = المباشرة ÷ الإجمالي، والالتزام = خلال 8 دقائق ÷ المباشرة، وعدم المرافقة = لم تنقل ÷ المباشرة، والإنتاجية = المباشرة ÷ عدد الأخصائيين.</li>
+  </ul>
+</details>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const cl=v=>v==null?'':String(v).replace(/\u00a0/g,' ').trim();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PH=['الرد على الاتصال','بدء إنشاء البلاغ','اكتمال انشاء البلاغ','ارسال مهمة الترحيل','قبول مهمة الترحيل','تحرك الفرقة لموقع البلاغ','وصول الفرقة لموقع البلاغ'];
+const NEED=['رقم البلاغ','الفرقة','تصنيف الترحيل','حالة النقل',...PH];
+const secs=v=>{if(typeof v==='number')return Math.round(v*86400)%86400;const m=cl(v).match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);return m?(m[3]!=null?(+m[1])*3600+(+m[2])*60+(+m[3]):(+m[1])*60+(+m[2])):0};
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'-';
+
+function run(buf,name){
+  $('err').textContent='';
+  let wb;
+  try{wb=XLSX.read(buf,{type:'array'})}catch(e){$('err').textContent='ما قدرت أقرأ الملف. تأكد إنه ملف إكسل.';return}
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  const aoa=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+  const hi=aoa.findIndex(r=>r&&r.some(c=>cl(c)==='رقم البلاغ'));
+  if(hi<0){$('err').textContent='ما لقيت عمود «رقم البلاغ» في الملف.';return}
+  const H=aoa[hi].map(cl),ix={};NEED.forEach(h=>ix[h]=H.indexOf(h));
+  const miss=NEED.filter(h=>ix[h]<0);
+  if(miss.length){$('err').textContent='الأعمدة الناقصة في الملف: '+miss.join('، ');return}
+  const dI=H.indexOf('تاريخ البلاغ');
+  const rows=aoa.slice(hi+1).filter(r=>r&&cl(r[ix['رقم البلاغ']])!=='').map(r=>({
+    no:cl(r[ix['رقم البلاغ']]),team:cl(r[ix['الفرقة']]),lvl:cl(r[ix['تصنيف الترحيل']]).toUpperCase(),
+    tr:cl(r[ix['حالة النقل']]),t:PH.reduce((s,h)=>s+secs(r[ix[h]]),0),d:dI>=0?cl(r[dI]):''}));
+  const edb=rows.filter(r=>['E','D','B'].includes(r.lvl));
+  const total=new Set(edb.filter(r=>r.team.startsWith('T-1-')&&r.team!=='T-1-4-13').map(r=>r.no)).size;
+  const als=edb.filter(r=>r.team.toUpperCase().includes('ALS'));
+  const direct=als.length,nt=als.filter(r=>r.tr==='غير منقول').length;
+  const spec=new Set(als.map(r=>r.team)).size,w8=als.filter(r=>r.t<480).length;
+  const set=(i,v)=>$(i).textContent=v;
+  set('total',total);set('direct',direct);set('nt',nt);set('spec',spec);set('w8',w8);
+  set('cov',pct(direct,total));set('com',pct(w8,direct));set('ne',pct(nt,direct));
+  set('prod',spec?+(direct/spec).toFixed(1):'-');
+  const ds=rows.map(r=>r.d.split(' ')[0]).filter(Boolean),u=[...new Set(ds)];
+  set('range',name+(u.length?' — '+(u.length===1?u[0]:u[0]+' إلى '+u[u.length-1]):'')+' — عدد الأسطر المقروءة: '+rows.length);
+  const dup=rows.length-new Set(rows.map(r=>r.no)).size;
+  $('err').textContent=dup?'':'تنبيه: الملف ما فيه أي رقم بلاغ مكرر. لو انشال منه التكرار في الإكسل قبل الرفع، تنقص بلاغات الأخصائيين. ارفع الملف مثل ما يطلع من النظام.';
+  $('rows').innerHTML=als.map(r=>`<tr><td>${esc(r.no)}</td><td>${esc(r.team)}</td><td>${esc(r.lvl)}</td><td>${esc(r.tr)}</td><td class="${r.t<480?'':'late'}">${mmss(r.t)}</td></tr>`).join('');
+  $('res').classList.remove('hide');$('det').classList.remove('hide');
+}
+function take(f){if(!f)return;$('fname').textContent=f.name;const rd=new FileReader();rd.onload=e=>{if(!window.XLSX){$('err').textContent='الأداة ما زالت تحمّل، جرّب بعد ثواني.';return}run(new Uint8Array(e.target.result),f.name)};rd.readAsArrayBuffer(f)}
+$('file').addEventListener('change',e=>take(e.target.files[0]));
+const dz=$('drop');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('on')}));
+dz.addEventListener('drop',e=>take(e.dataTransfer.files[0]));
+}
+</script>
+</body>
+</html>
