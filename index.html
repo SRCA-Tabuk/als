@@ -80,6 +80,25 @@ td.late{color:var(--red);font-weight:700}
   <summary>تفاصيل بلاغات الأخصائيين</summary>
   <div class="scroll"><table><thead><tr><th>رقم البلاغ</th><th>الفرقة</th><th>التصنيف</th><th>حالة النقل</th><th>زمن الوصول</th></tr></thead><tbody id="rows"></tbody></table></div>
 </details>
+
+<style>
+.lp{margin-top:22px;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.lh{background:#b23b2e;color:#fff;padding:14px 20px;font-size:22px;font-weight:800}
+.lh small{display:block;font-size:14px;font-weight:500;opacity:.9}
+.lk{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;padding:16px 16px 0}
+.lk .k b{color:var(--red)}
+.lp .scroll{padding:8px 16px 16px}
+.lp td{white-space:normal}
+</style>
+<section id="lres" class="lp hide" aria-live="polite">
+  <div class="lh">البلاغات المتأخرة فوق 8 دقائق<small>بلاغات E و D و B لكل الفرق، حسب أول فرقة واصلة</small></div>
+  <div class="lk">
+    <div class="k"><p>بلاغات E/D/B</p><b id="lall" style="color:var(--ink)"></b></div>
+    <div class="k"><p>وصلت خلال 8 دقائق</p><b id="lin" style="color:var(--gt)"></b></div>
+    <div class="k"><p>فوق 8 دقائق</p><b id="llate"></b></div>
+  </div>
+  <div class="scroll"><table><thead><tr><th>رقم البلاغ</th><th>الفرقة</th><th>المستوى</th><th>الزمن</th><th>نوع البلاغ</th><th>الموقع</th></tr></thead><tbody id="lrows"></tbody></table></div>
+</section>
 <details>
   <summary>طريقة الحساب</summary>
   <ul class="rules">
@@ -88,6 +107,7 @@ td.late{color:var(--red);font-weight:700}
     <li>الحالات المباشرة: بلاغات الفرق اللي رمزها فيه ALS.</li>
     <li>لم تنقل: بلاغات الأخصائيين اللي حالة النقل فيها «غير منقول».</li>
     <li>زمن الوصول: من الرد على الاتصال إلى وصول الفرقة لموقع البلاغ. خلال 8 دقائق تعني من 0:00 إلى 7:59، وتُحسب حتى لو الفرقة «ليست أول فرقة واصلة».</li>
+    <li>البلاغات المتأخرة: كل الفرق (T-1 و T-2 و T-3 و T-4 وغيرها)، بلاغات E و D و B، ويُحسب زمن أول فرقة واصلة فقط، وتُستبعد الأسطر المكتوب عليها «ليست أول فرقة واصلة». المتأخر = 8:00 دقائق فأكثر.</li>
     <li>النسب: التغطية = المباشرة ÷ الإجمالي، والالتزام = خلال 8 دقائق ÷ المباشرة، وعدم المرافقة = لم تنقل ÷ المباشرة، والإنتاجية = المباشرة ÷ عدد الأخصائيين.</li>
   </ul>
 </details>
@@ -115,10 +135,10 @@ function run(buf,name){
   const H=aoa[hi].map(cl),ix={};NEED.forEach(h=>ix[h]=H.indexOf(h));
   const miss=NEED.filter(h=>ix[h]<0);
   if(miss.length){$('err').textContent='الأعمدة الناقصة في الملف: '+miss.join('، ');return}
-  const dI=H.indexOf('تاريخ البلاغ');
+  const dI=H.indexOf('تاريخ البلاغ'),rtI=H.indexOf('زمن الاستجابة'),tyI=H.indexOf('نوع البلاغ'),lcI=H.indexOf('وصف الموقع');
   const rows=aoa.slice(hi+1).filter(r=>r&&cl(r[ix['رقم البلاغ']])!=='').map(r=>({
     no:cl(r[ix['رقم البلاغ']]),team:cl(r[ix['الفرقة']]),lvl:cl(r[ix['تصنيف الترحيل']]).toUpperCase(),
-    tr:cl(r[ix['حالة النقل']]),t:PH.reduce((s,h)=>s+secs(r[ix[h]]),0),d:dI>=0?cl(r[dI]):''}));
+    tr:cl(r[ix['حالة النقل']]),t:PH.reduce((s,h)=>s+secs(r[ix[h]]),0),d:dI>=0?cl(r[dI]):'',nf:rtI>=0&&cl(r[rtI])==='ليست أول فرقة واصلة',ty:tyI>=0?cl(r[tyI]):'',lc:lcI>=0?cl(r[lcI]):''}));
   const edb=rows.filter(r=>['E','D','B'].includes(r.lvl));
   const total=new Set(edb.filter(r=>r.team.startsWith('T-1-')&&r.team!=='T-1-4-13').map(r=>r.no)).size;
   const als=edb.filter(r=>r.team.toUpperCase().includes('ALS'));
@@ -133,7 +153,11 @@ function run(buf,name){
   const dup=rows.length-new Set(rows.map(r=>r.no)).size;
   $('err').textContent=dup?'':'تنبيه: الملف ما فيه أي رقم بلاغ مكرر. لو انشال منه التكرار في الإكسل قبل الرفع، تنقص بلاغات الأخصائيين. ارفع الملف مثل ما يطلع من النظام.';
   $('rows').innerHTML=als.map(r=>`<tr><td>${esc(r.no)}</td><td>${esc(r.team)}</td><td>${esc(r.lvl)}</td><td>${esc(r.tr)}</td><td class="${r.t<480?'':'late'}">${mmss(r.t)}</td></tr>`).join('');
-  $('res').classList.remove('hide');$('det').classList.remove('hide');
+  const fr=edb.filter(r=>!r.nf),fn=new Set(fr.map(r=>r.no)),late=fr.filter(r=>r.t>=480).sort((a,b)=>a.no.localeCompare(b.no,'en',{numeric:true}));
+  const ln=new Set(late.map(r=>r.no));
+  set('lall',fn.size);set('llate',ln.size);set('lin',fn.size-ln.size);
+  $('lrows').innerHTML=late.length?late.map(r=>`<tr><td>${esc(r.no)}</td><td>${esc(r.team)}</td><td>${esc(r.lvl)}</td><td class="late">${mmss(r.t)}</td><td>${esc(r.ty)}</td><td>${esc(r.lc)}</td></tr>`).join(''):'<tr><td colspan="6">ما فيه بلاغات فوق 8 دقائق</td></tr>';
+  $('res').classList.remove('hide');$('det').classList.remove('hide');$('lres').classList.remove('hide');
 }
 function take(f){if(!f)return;$('fname').textContent=f.name;const rd=new FileReader();rd.onload=e=>{if(!window.XLSX){$('err').textContent='الأداة ما زالت تحمّل، جرّب بعد ثواني.';return}run(new Uint8Array(e.target.result),f.name)};rd.readAsArrayBuffer(f)}
 $('file').addEventListener('change',e=>take(e.target.files[0]));
